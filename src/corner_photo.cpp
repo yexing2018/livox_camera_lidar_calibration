@@ -63,6 +63,24 @@ void getParameters() {
     }
 }
 
+// 全局鼠标坐标缓存
+cv::Point mouse_pt(0,0);
+// 存储鼠标点击的角点
+std::vector<cv::Point2f> click_corners;
+
+// 鼠标回调：移动更新坐标，左键点击采集角点
+void mouseEvent(int event, int x, int y, int flags, void*)
+{
+    mouse_pt.x = x;
+    mouse_pt.y = y;
+    // 左键按下，记录当前点
+    if (event == cv::EVENT_LBUTTONDOWN)
+    {
+        click_corners.emplace_back((float)x, (float)y);
+        std::cout << "Clicked corner: " << x << " " << y << std::endl;
+    }
+}
+
 int main(int argc, char **argv) {
     ros::init(argc, argv, "cornerPhoto");
     getParameters();
@@ -87,37 +105,70 @@ int main(int argc, char **argv) {
     cameraMatrix.at<double>(1, 2) = intrinsic[5];
 
 	// set radial distortion and tangential distortion
-    cv::Mat distCoeffs = cv::Mat::zeros(5, 1, CV_64F);
+    cv::Mat distCoeffs = cv::Mat::zeros(4, 1, CV_64F);
     distCoeffs.at<double>(0, 0) = distortion[0];
     distCoeffs.at<double>(1, 0) = distortion[1];
     distCoeffs.at<double>(2, 0) = distortion[2];
     distCoeffs.at<double>(3, 0) = distortion[3];
-    distCoeffs.at<double>(4, 0) = distortion[4];
+    // distCoeffs.at<double>(4, 0) = distortion[4];
 
     cv::Mat view, rview, map1, map2;
     cv::Size imageSize = src_img.size();
-    cv::initUndistortRectifyMap(cameraMatrix, distCoeffs, cv::Mat(),cv::getOptimalNewCameraMatrix(cameraMatrix, distCoeffs, imageSize, 1, imageSize, 0), imageSize, CV_16SC2, map1, map2);
+    cv::Mat R = cv::Mat::eye(3,3,CV_64F);
+    // cv::initUndistortRectifyMap(cameraMatrix, distCoeffs, cv::Mat(),cv::getOptimalNewCameraMatrix(cameraMatrix, distCoeffs, imageSize, 1, imageSize, 0), imageSize, CV_16SC2, map1, map2);
+    cv::fisheye::initUndistortRectifyMap(
+        cameraMatrix, distCoeffs, R, cameraMatrix, // 新内参沿用原内参，如需裁切再改
+        imageSize, CV_16SC2, map1, map2
+    );
+    cv::Mat raw_img = src_img.clone();
     cv::remap(src_img, src_img, map1, map2, cv::INTER_LINEAR);  // correct the distortion
 
     cout << "Please note the four corners, and then tap a random key to give the coordinate" << endl;
     // cv::namedWindow("source", CV_WINDOW_KEEPRATIO);
     cv::namedWindow("source");
-    cv::imshow("source", src_img);
-    cv::waitKey(0);
-    
-    cv::destroyWindow("source");
-    vector<cv::Point2f> corners;
-    cout << "Give the corner coordinate, finish by 0 0" << endl;
-    while(1) {
-        cv::Point2f p;
-        cin >> p.x >> p.y;
-        if(p.x < 0.1 && p.y < 0.1) {  // finish by typing "0 0"
-            break;
+    cv::setMouseCallback("source", mouseEvent);
+    // cv::imshow("source", src_img);
+    // cv::waitKey(0);
+    while (true)
+    {
+        cv::Mat show = src_img.clone();
+        // 绘制实时鼠标坐标
+        std::string coord_text = "X:" + std::to_string(mouse_pt.x) + " Y:" + std::to_string(mouse_pt.y);
+        cv::putText(show, coord_text, cv::Point(12, 32), cv::FONT_HERSHEY_SIMPLEX, 0.7, cv::Scalar(0,255,0), 2);
+        // 绘制已点击的角点
+        for (auto &pt : click_corners)
+        {
+            cv::circle(show, pt, 3, cv::Scalar(0,0,255), 2);
         }
-        corners.push_back(p);
+        cv::imshow("source", show);
+        int key = cv::waitKey(20);
+        if (key >= 0) break; // 按任意键结束看图采点
+    }
+    cv::destroyWindow("source");
+    vector<cv::Point2f> corners = click_corners;
+    cout << "Give the corner coordinate, finish by 0 0" << endl;
+    if (corners.empty())
+    {
+        cout << "未鼠标点击采集，请手动输入角点坐标，输入 0 0 结束" << endl;
+        while(1) {
+            cv::Point2f p;
+            cin >> p.x >> p.y;
+            if(p.x < 0.1 && p.y < 0.1) break;
+            corners.push_back(p);
+        }
     }
     if (!corners.size()) {
         cout << "No input corners, end process" << endl;
+        return 0;
+    }
+    if (corners.size() > 4)
+    {
+        cout << "Warning: only first 4 corners will be saved!" << endl;
+        corners.resize(4);
+    }
+    else if (corners.size() < 4)
+    {
+        cout << "Error: need at least 4 corners!" << endl;
         return 0;
     }
     cv::Size winSize = cv::Size(5, 5);

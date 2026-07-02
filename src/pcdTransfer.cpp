@@ -21,7 +21,7 @@ struct pointData{
     int i;
 };
 vector<pointData> vector_data;
-livox_ros_driver::CustomMsg livox_cloud;
+livox_ros_driver2::CustomMsg livox_cloud;
 string input_bag_path, output_path;
 int threshold_lidar, data_num;
 
@@ -31,7 +31,7 @@ void writePointCloud(const string filename, const vector<pointData> singlePCD);
 void dataSave(int index);
 
 void loadAndSavePointcloud(int index) {
-    string path = input_bag_path + int2str(index) + ".bag";
+    string path = input_bag_path + int2str(index) + "/" + int2str(index)  + ".bag";
     fstream file_;
     file_.open(path, ios::in);
     if (!file_) {
@@ -48,12 +48,12 @@ void loadAndSavePointcloud(int index) {
     }
 
     vector<string> types;
-    types.push_back(string("livox_ros_driver/CustomMsg")); 
+    types.push_back(string("livox_ros_driver2/CustomMsg")); 
     rosbag::View view(bag, rosbag::TypeQuery(types));
 
     int cloudCount = 0;
     for (const rosbag::MessageInstance& m : view) {
-        livox_cloud = *(m.instantiate<livox_ros_driver::CustomMsg>()); // message type
+        livox_cloud = *(m.instantiate<livox_ros_driver2::CustomMsg>()); // message type
 
         for(uint i = 0; i < livox_cloud.point_num; ++i) {
             pointData myPoint;
@@ -109,7 +109,7 @@ void writePointCloud(const string filename, const vector<pointData> singlePCD) {
 }
 
 void dataSave(int index) {
-    string outputName = output_path + int2str(index) + ".pcd";
+    string outputName = input_bag_path + int2str(index) + "/calib_frames/" + int2str(index) + ".pcd";
     writeTitle(outputName, vector_data.size());
     writePointCloud(outputName, vector_data);
 }

@@ -29,7 +29,7 @@ void getColor(const cv::Mat &matrinxIn, const cv::Mat &matrix_out, float x, floa
 void loadPointcloudFromROSBag(const string& bag_path);
 
 typedef pcl::PointXYZRGB PointType;
-vector<livox_ros_driver::CustomMsg> lidar_datas; 
+vector<livox_ros_driver2::CustomMsg> lidar_datas; 
 int threshold_lidar;
 string input_photo_path, input_bag_path, intrinsic_path, extrinsic_path;
 
@@ -44,11 +44,11 @@ void loadPointcloudFromROSBag(const string& bag_path) {
     }
 
     vector<string> types;
-    types.push_back(string("livox_ros_driver/CustomMsg"));  // message title
+    types.push_back(string("livox_ros_driver2/CustomMsg"));  // message title
     rosbag::View view(bag, rosbag::TypeQuery(types));
 
     for (const rosbag::MessageInstance& m : view) {
-        livox_ros_driver::CustomMsg livoxCloud = *(m.instantiate<livox_ros_driver::CustomMsg>()); // message type
+        livox_ros_driver2::CustomMsg livoxCloud = *(m.instantiate<livox_ros_driver2::CustomMsg>()); // message type
         lidar_datas.push_back(livoxCloud);
         if (lidar_datas.size() > threshold_lidar) {
             break;
