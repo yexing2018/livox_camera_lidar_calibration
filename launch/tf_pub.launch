@@ -1,0 +1,7 @@
+<launch>
+  <arg name="data_dir" default="/home/ubuntu/calib" />
+  <rosparam file="$(arg data_dir)/extrinsic.yaml" command="load"/>  <!-- extrinsic file -->
+  <param name="extrinsic_path" value="$(arg data_dir)/extrinsic.yaml"/>
+  <node pkg="camera_lidar_calibration" type="tf_pub" name="lidar_cam_tf" output="screen">
+  </node>
+</launch>
