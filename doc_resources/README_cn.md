@@ -304,3 +304,15 @@ roslaunch camera_lidar_calibration colorLidar.launch
 9. 如果迭代结束cost还是比较大的量级(比如10的4次方), 那可能是程序中初值设置的有问题，得到的只是一个局部最优解，那么需要重新设置初值计算。
 
 10. 点云投影到照片是通过内外参矩阵将雷达的点云投影到照片对应的位置，点云的颜色会根据距离从近到远显示从蓝到红；点云的着色是通过点云的xyz和得到的内外参矩阵算出对应的相机像素坐标，获取到这个像素的RGB信息后再赋给点云显示出来，这样雷达点云可以显示真实的颜色。
+
+
+## 外参转换
+**由于cam-imu外参标定比较困难，分别实用lidar-imu和lidar-cam的外参来计算cam-imu外参**
+### 使用lidar_imu_init来标定imu->lidar的转换
+1. 编译 **livox_ros_driver2**[https://github.com/Livox-SDK/livox_ros_driver2.git]，该项目需要编译 ***livox_SDK2*** ，如果仅是使用数据包来进行lidar-imu外参标定，不需要进行实机读取雷达数据，可使用无需SDK以来的 **纯净msg版本**[https://github.com/yexing2018/livox_ros_driver2_msgs.git]
+
+2. 使用lidar-imu项目来进行lidar-imu外参标定[https://github.com/yexing2018/LiDAR_IMU_Init.git](***已经适配driver2 msg***)，该项目输出 **imu->lidar** 的转换
+
+3. 使用该项目获取 **cam->lidar** 的转换
+
+4. 将以上两个齐次矩阵输入extrinsic.yaml，运行tf_pub launch获取 **imu->cam** 转换
