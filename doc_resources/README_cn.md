@@ -316,3 +316,5 @@ roslaunch camera_lidar_calibration colorLidar.launch
 3. 使用该项目获取 **cam->lidar** 的转换
 
 4. 将以上两个齐次矩阵输入extrinsic.yaml，运行tf_pub launch获取 **imu->cam** 转换
+
+5. ***测试数据*** [https://1817324149.share.123pan.cn/123pan/evBjVv-JlpU]
